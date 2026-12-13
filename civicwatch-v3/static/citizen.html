@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>CivicWatch - report road and city problems</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/static/manifest.json"><meta name="theme-color" content="#1d2125">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--road:#1d2125;--road2:#2b3136;--line:#f5c400;--bg:#f6f6f2;--card:#fff;--tx:#1d2125;--mu:#626c72;--bd:#deded6;--ok:#1a8f4c;--prog:#2563c9;--bad:#d9381e;--r:10px}
+@media(prefers-color-scheme:dark){:root{--bg:#15181b;--card:#1f2428;--tx:#eef0ee;--mu:#9aa4aa;--bd:#2f363b}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Archivo","Segoe UI",system-ui,sans-serif;padding-bottom:84px}
+.hide{display:none!important}:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+.top{background:var(--road);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;position:sticky;top:0;z-index:5}
+.brand{display:flex;gap:10px;align-items:center;font-weight:800;font-size:19px;letter-spacing:-.01em}.mark{width:28px;height:28px;border-radius:50%;background:var(--line);display:grid;place-items:center}.mark i{width:4px;height:16px;background:repeating-linear-gradient(var(--road) 0 4px,transparent 4px 7px)}
+#who{font-size:13px;color:#c9d0d4}#who a{color:var(--line);margin-left:8px}
+.wrap{max-width:760px;margin:auto;padding:16px}
+.hero{background:var(--road);color:#fff;padding:34px 20px 28px;position:relative;overflow:hidden}.hero .in{max-width:760px;margin:auto;position:relative}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:12px;height:4px;background:repeating-linear-gradient(90deg,var(--line) 0 28px,transparent 28px 52px)}
+h1{font-size:clamp(30px,7vw,46px);line-height:1.05;margin:0 0 12px;font-weight:800;font-stretch:85%;letter-spacing:-.02em}.sub{color:#c9d0d4;max-width:46ch;margin:0 0 22px}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:8px}.stats b{display:block;font-size:30px;font-weight:800;color:var(--line);line-height:1}.stats span{font-size:13px;color:#c9d0d4}
+.how{display:grid;gap:10px;margin:16px 0}@media(min-width:600px){.how{grid-template-columns:repeat(3,1fr)}}.how div{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px}.how b{display:block;margin-bottom:2px}.how span{color:var(--mu);font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.tabs{display:flex;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:3px;margin-bottom:14px}.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:6px;font:inherit;font-weight:600;color:var(--mu);cursor:pointer}.tabs button.on{background:var(--road);color:#fff}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.btn{border:0;border-radius:8px;padding:13px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--line);color:var(--road);width:100%}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.alt{background:transparent;border:1px solid var(--bd);color:var(--tx);width:auto;padding:12px 14px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}.msg{font-size:14px;color:var(--mu);margin:8px 0 0}.msg.bad{color:var(--bad)}
+.drop{border:2px dashed var(--bd);border-radius:var(--r);padding:24px;text-align:center;cursor:pointer;display:block;font-weight:600;margin:0}.drop small{display:block;font-weight:400;color:var(--mu)}.drop input{display:none}
+#pv{width:100%;max-height:260px;object-fit:cover;border-radius:8px;margin-top:10px}
+.step{display:flex;gap:10px;align-items:center;margin:0 0 4px;font-weight:800;font-size:17px}.step i{font-style:normal;background:var(--line);color:var(--road);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px}
+.rep{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--bd)}.rep:first-child{border:0}.rep img{width:96px;height:96px;object-fit:cover;border-radius:8px;background:var(--bd)}
+.rep h3{margin:0;font-size:16px}.rep p{margin:2px 0 6px;color:var(--mu);font-size:14px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;color:#fff}.s-Reported{background:#b7791f}.s-In\ Progress{background:var(--prog)}.s-Resolved{background:var(--ok)}
+.trk{display:flex;align-items:center;margin-top:6px;font-size:12px;color:var(--mu)}.trk b{width:12px;height:12px;border-radius:50%;border:2px solid var(--bd);background:var(--card);flex:none}.trk b.d{background:var(--line);border-color:var(--line)}.trk u{flex:1;height:0;border-top:3px dashed var(--bd);margin:0 4px}.trk u.d{border-color:var(--line)}
+.after{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ok);font-weight:600}.after img{width:64px;height:64px}
+#map{height:340px;border-radius:var(--r);margin-bottom:12px}.empty{text-align:center;color:var(--mu);padding:26px 10px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--road);display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:6}.bar button{flex:1;max-width:160px;background:none;border:0;color:#aeb7bc;font:inherit;font-size:13px;font-weight:600;padding:8px 4px;border-radius:8px;cursor:pointer;position:relative}.bar button.on{color:var(--line)}.bar button.on:before{content:"";position:absolute;top:-8px;left:30%;right:30%;height:3px;background:var(--line)}
+.dot{background:var(--bad);color:#fff;border-radius:99px;font-size:11px;padding:0 6px;margin-left:4px}
+</style></head><body>
+<div class="top"><div class="brand"><span class="mark"><i></i></span>CivicWatch</div><div id="who"></div></div>
+<section id="landing">
+ <div class="hero"><div class="in"><h1>See a problem on your street? Tell the city with one photo.</h1><p class="sub">Potholes, open drains, garbage, broken streetlights. Snap it, we classify it and send it to the right department, and you follow it until it is fixed.</p>
+ <div class="stats"><div><b id="n1">0</b><span>issues reported</span></div><div><b id="n2">0</b><span>fixed</span></div><div><b id="n3">0</b><span>still open</span></div></div></div></div>
+ <div class="wrap"><div class="how"><div><b>Take a photo</b><span>Faces and number plates are blurred for you.</span></div><div><b>AI sorts it</b><span>Type, danger level and department, in seconds.</span></div><div><b>Watch it get fixed</b><span>Get an alert when the status changes.</span></div></div>
+ <div class="card"><div class="tabs"><button id="tl" class="on" onclick="mode('login')">Log in</button><button id="tr" onclick="mode('register')">Create account</button></div>
+ <label for="em">Email</label><input id="em" type="email" autocomplete="email"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+ <div id="phw" class="hide"><label for="ph">Mobile number for SMS alerts (optional)</label><input id="ph" type="tel"></div>
+ <p style="margin:16px 0 0"><button class="btn" id="go" onclick="auth()">Log in</button></p><div id="am" class="msg"></div></div></div>
+</section>
+<main id="app" class="wrap hide">
+ <section id="v-report"><div class="card"><p class="step"><i>1</i>Photo of the problem</p><label class="drop" for="file"><span id="dt">Tap to take or choose a photo</span><small>Road damage, drains, garbage, streetlights</small><input id="file" type="file" accept="image/*" capture="environment"></label><img id="pv" class="hide" alt="Your photo">
+ <p class="step" style="margin-top:20px"><i>2</i>Where is it?</p><div class="row"><button class="btn alt" id="gps" type="button">Use my location</button></div><div class="row" style="margin-top:8px"><input id="lat" placeholder="Latitude" inputmode="decimal" aria-label="Latitude"><input id="lng" placeholder="Longitude" inputmode="decimal" aria-label="Longitude"></div>
+ <p style="margin:18px 0 0"><button class="btn" id="an" disabled>Check photo with AI</button></p><div id="rm" class="msg"></div></div>
+ <div class="card hide" id="res"><p class="step"><i>3</i>Check the details</p><div class="row"><div><label for="cat">Problem type</label><select id="cat"></select></div><div><label for="sev">Danger (1 low, 5 high)</label><select id="sev"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div></div>
+ <label for="dep">Sent to</label><input id="dep" readonly><label for="desc">What the crew should know</label><textarea id="desc" rows="3"></textarea><p style="margin:16px 0 0"><button class="btn" id="sub">Send report</button></p><div id="sm" class="msg"></div></div></section>
+ <section id="v-map" class="hide"><div id="map"></div><div class="card" id="pub"></div></section>
+ <section id="v-mine" class="hide"><div class="card" id="mine"></div></section>
+ <section id="v-al" class="hide"><div class="card" id="alerts"></div></section>
+</main>
+<nav class="bar hide" id="nav"></nav>
+<script>
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
+const CATS={"Pothole":"Roads & Highways","Road crack / damage":"Roads & Highways","Open manhole":"Water & Sewerage","Waterlogging / flooding":"Drainage","Garbage / dumping":"Sanitation","Broken streetlight":"Electrical","Damaged signage":"Traffic","Other":"General"};
+const $=i=>document.getElementById(i),esc=s=>{const d=document.createElement("div");d.textContent=s??"";return d.innerHTML},ST=["Reported","In Progress","Resolved"],pc=p=>p>=5?"#d9381e":p==4?"#e8590c":p==3?"#f5c400":"#1a8f4c";
+let map,layer,m="login",seen=+localStorage.seen||0;
+async function api(p,o){const r=await fetch(p,o),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||"Something went wrong ("+r.status+")");return j}
+function ago(t){const s=Date.now()/1000-t;return s<3600?Math.max(1,Math.round(s/60))+" min ago":s<86400?Math.round(s/3600)+" h ago":Math.round(s/86400)+" days ago"}
+function mode(x){m=x;$("tl").classList.toggle("on",x=="login");$("tr").classList.toggle("on",x=="register");$("phw").classList.toggle("hide",x=="login");$("go").textContent=x=="login"?"Log in":"Create account"}
+async function auth(){const f=new FormData();f.append("email",$("em").value);f.append("password",$("pw").value);f.append("phone",$("ph").value);$("am").className="msg";$("am").textContent="";
+ try{await api("/api/"+m,{method:"POST",body:f});boot()}catch(e){$("am").className="msg bad";$("am").textContent=e.message}}
+async function logout(){await fetch("/api/logout",{method:"POST"});location.reload()}
+async function landing(){try{const R=await api("/api/reports"),d=R.filter(r=>r.status=="Resolved").length;$("n1").textContent=R.length;$("n2").textContent=d;$("n3").textContent=R.length-d}catch(e){}}
+const TABS=[["report","Report"],["map","Map"],["mine","My reports"],["al","Alerts"]];
+async function boot(){let me;try{me=await api("/api/me")}catch(e){return}
+ $("landing").classList.add("hide");$("app").classList.remove("hide");$("nav").classList.remove("hide");
+ $("who").innerHTML=esc(me.email)+(me.role=="staff"?" <a href='/admin'>Staff page</a>":"")+" <a href='#' onclick='logout();return false'>Log out</a>";
+ $("nav").innerHTML=TABS.map(t=>`<button id="b-${t[0]}" onclick="tab('${t[0]}')">${t[1]}<span id="bd-${t[0]}"></span></button>`).join("");tab("report");badge()}
+async function badge(){try{const n=(await api("/api/notifications")).filter(x=>x.created>seen).length;$("bd-al").innerHTML=n?`<span class="dot">${n}</span>`:""}catch(e){}}
+async function tab(n){TABS.forEach(t=>{$("v-"+t[0]).classList.toggle("hide",t[0]!=n);$("b-"+t[0]).classList.toggle("on",t[0]==n)});scrollTo(0,0);
+ if(n=="map")pubmap();
+ if(n=="mine")$("mine").innerHTML=list(await api("/api/my"))||"<div class='empty'><b>No reports yet</b><br>Photograph a problem on the Report tab and it will show up here.</div>";
+ if(n=="al"){const a=await api("/api/notifications");$("alerts").innerHTML=a.map(x=>`<div class="rep" style="grid-template-columns:1fr"><div><h3>${esc(x.msg)}</h3><p>${ago(x.created)}</p></div></div>`).join("")||"<div class='empty'><b>No alerts yet</b><br>You will see an update here when staff change a report's status.</div>";seen=Date.now()/1000;localStorage.seen=seen;badge()}}
+function track(s){const i=ST.indexOf(s);return `<div class="trk">`+ST.map((x,k)=>`<b class="${k<=i?"d":""}"></b>${k<2?`<u class="${k<i?"d":""}"></u>`:""}`).join("")+`</div>`}
+function list(a){return a.map(r=>`<div class="rep"><img src="${esc(r.photo)}" alt="">
+<div><h3>${esc(r.category)} <span class="pill s-${esc(r.status)}">${esc(r.status)}</span></h3><p>${esc(r.description)}</p><p style="margin:0">${esc(r.dept)}, reported ${ago(r.created)}${r.count>1?`, seen by ${r.count} people`:""}</p>${track(r.status)}</div>
+${r.after_photo?`<div class="after"><img src="${esc(r.after_photo)}" alt="After the fix">Fixed. This is how it looks now.</div>`:""}</div>`).join("")}
+async function pubmap(){const R=await api("/api/reports");$("pub").innerHTML=list(R.slice(0,20))||"<div class='empty'>No reports in your city yet.</div>";try{if(!map){map=L.map("map").setView([20,78],4);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap"}).addTo(map);layer=L.layerGroup().addTo(map)}
+ setTimeout(()=>map.invalidateSize(),60);layer.clearLayers();R.forEach(r=>L.circleMarker([r.lat,r.lng],{radius:7+r.priority*2,color:r.status=="Resolved"?"#1a8f4c":pc(r.priority),fillOpacity:.65}).bindPopup(`<b>${esc(r.category)}</b><br>${esc(r.status)}`).addTo(layer));
+ if(R.length)map.fitBounds(R.map(r=>[r.lat,r.lng]),{maxZoom:16,padding:[30,30]})}catch(e){}}
+$("cat").innerHTML=Object.keys(CATS).map(c=>`<option>${c}</option>`).join("");const dep=()=>$("dep").value=CATS[$("cat").value];$("cat").onchange=dep;
+$("file").onchange=e=>{const f=e.target.files[0];$("an").disabled=!f;$("res").classList.add("hide");if(f){$("pv").src=URL.createObjectURL(f);$("pv").classList.remove("hide");$("dt").textContent="Change photo"}};
+$("gps").onclick=()=>{$("rm").className="msg";$("rm").textContent="Finding you...";navigator.geolocation.getCurrentPosition(p=>{$("lat").value=p.coords.latitude.toFixed(5);$("lng").value=p.coords.longitude.toFixed(5);$("rm").textContent="Location added."},()=>{$("rm").className="msg bad";$("rm").textContent="Location is blocked. Type the latitude and longitude instead."})};
+function show(o){$("cat").value=o.category;$("sev").value=o.severity;$("desc").value=o.description||"";dep();$("res").classList.remove("hide");$("res").scrollIntoView({behavior:"smooth"})}
+$("an").onclick=async()=>{$("rm").className="msg";$("rm").textContent="Checking your photo...";const f=new FormData();f.append("photo",$("file").files[0]);
+ try{const o=await api("/api/analyze",{method:"POST",body:f});show(o);$("rm").textContent=o.confident===false?"The AI is not sure. Please check the details.":"Done. Check the details and send."}
+ catch(e){if(/not show a civic/.test(e.message)){$("rm").className="msg bad";$("rm").textContent="This photo does not show a street or city problem. Try another photo.";return}show({category:"Pothole",severity:3});$("rm").className="msg bad";$("rm").textContent="AI check is unavailable ("+e.message+"). Choose the type and danger level yourself."}};
+$("sub").onclick=async()=>{const f=new FormData(),k={cat:"category",sev:"severity",desc:"description",lat:"lat",lng:"lng"};if(isNaN(parseFloat($("lat").value))||isNaN(parseFloat($("lng").value))){$("sm").className="msg bad";$("sm").textContent="Add the location first (step 2).";return}
+ f.append("photo",$("file").files[0]);for(const x in k)f.append(k[x],$(x).value);$("sub").disabled=true;
+ try{const o=await api("/api/reports",{method:"POST",body:f});$("sm").className="msg";$("sm").textContent=o.merged?"Someone already reported this. We added your report to it.":"Report sent. Follow it under My reports.";setTimeout(()=>tab("mine"),1200)}catch(e){$("sm").className="msg bad";$("sm").textContent=e.message}$("sub").disabled=false};
+landing();boot();
+</script></body></html>

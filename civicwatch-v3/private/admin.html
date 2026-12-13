@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>CivicWatch staff desk</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+<style>
+:root{--road:#1d2125;--line:#f5c400;--bg:#f1f1ec;--card:#fff;--tx:#1d2125;--mu:#626c72;--bd:#deded6;--ok:#1a8f4c;--prog:#2563c9;--bad:#d9381e;--r:10px}
+@media(prefers-color-scheme:dark){:root{--bg:#15181b;--card:#1f2428;--tx:#eef0ee;--mu:#9aa4aa;--bd:#2f363b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Archivo","Segoe UI",system-ui,sans-serif}:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+.side{position:fixed;top:0;bottom:0;left:0;width:210px;background:var(--road);color:#c9d0d4;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.brand{color:#fff;font-weight:800;font-size:19px;padding:0 8px 16px;display:flex;gap:10px;align-items:center}.mark{width:26px;height:26px;border-radius:50%;background:var(--line)}
+.side a{color:inherit;text-decoration:none;padding:10px;border-radius:8px;font-weight:600}.side a:hover{background:#2b3136;color:#fff}.side .me{margin-top:auto;font-size:12px;padding:8px;word-break:break-all}.side .me a{color:var(--line);padding:0}
+main{margin-left:210px;padding:22px;max-width:1100px}h2{margin:0 0 12px;font-size:21px;font-weight:800;font-stretch:90%}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:22px}.k{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px;border-left:5px solid var(--bd)}.k b{font-size:30px;line-height:1;font-weight:800;display:block}.k span{color:var(--mu);font-size:13px}.k.w{border-left-color:var(--line)}.k.r{border-left-color:var(--bad)}.k.g{border-left-color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:22px}.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+select,input[type=search],input[type=file]{padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;max-width:100%}
+.btn{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;background:var(--line);color:var(--road);text-decoration:none;display:inline-block}.btn.o{background:transparent;border:1px solid var(--bd);color:var(--tx)}.btn.g{background:var(--ok);color:#fff}.btn.b{background:var(--prog);color:#fff}
+.t{display:flex;gap:6px;align-items:center;font-size:14px}#map{height:380px;border-radius:var(--r)}#rt{margin-top:10px;color:var(--mu);font-size:14px}
+.q{display:grid;grid-template-columns:110px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--bd)}.q:first-child{border:0}.q .ph img{width:110px;height:84px;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px;background:var(--bd)}
+.q h3{margin:0;font-size:16px}.q p{margin:3px 0;color:var(--mu);font-size:14px}.q .d{color:var(--tx)}.act{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.pri{display:inline-block;min-width:30px;text-align:center;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:800;color:#fff;margin-right:6px}.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;color:#fff;margin-left:6px}.s-Reported{background:#b7791f}.s-In\ Progress{background:var(--prog)}.s-Resolved{background:var(--ok)}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.empty{color:var(--mu);padding:20px;text-align:center}
+@media(max-width:800px){.side{position:static;width:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.side .me{margin:0 0 0 auto}.brand{padding:0 10px 0 4px}main{margin:0;padding:14px}.q{grid-template-columns:84px 1fr}.q .ph img{width:84px;height:64px}}
+</style></head><body>
+<nav class="side"><div class="brand"><span class="mark"></span>Staff desk</div><a href="#overview">Overview</a><a href="#queue">Work queue</a><a href="#mapsec">Map and routes</a><a href="#stats">Analytics</a><div class="me" id="who"></div></nav>
+<main>
+<section id="overview"><h2>Overview</h2><div class="kpis" id="kpi"></div></section>
+<section id="queue" class="card"><h2>Work queue</h2><div class="tools"><input id="q" type="search" placeholder="Search description" aria-label="Search" oninput="draw()"><select id="fs" onchange="draw()" aria-label="Status"><option value="">All statuses</option><option>Reported</option><option>In Progress</option><option>Resolved</option></select><select id="fc" onchange="draw()" aria-label="Category"></select><a class="btn o" href="/api/export.csv" style="margin-left:auto">Download CSV</a></div><div id="list"></div></section>
+<section id="mapsec" class="card"><h2>Map and crew route</h2><div class="tools"><button class="btn" onclick="plan()">Plan route for top 10 issues</button><label class="t"><input type="checkbox" id="heat" onchange="draw()"> Heatmap</label><label class="t"><input type="checkbox" id="hs" checked onchange="draw()"> Recurring problem zones</label></div><div id="map"></div><div id="rt"></div></section>
+<section id="stats"><h2>Analytics</h2><div class="g2"><div class="card"><canvas id="c1"></canvas></div><div class="card"><canvas id="c2"></canvas></div></div></section>
+</main>
+<script>
+const CATS=["Pothole","Road crack / damage","Open manhole","Waterlogging / flooding","Garbage / dumping","Broken streetlight","Damaged signage","Other"];
+const $=i=>document.getElementById(i),esc=s=>{const d=document.createElement("div");d.textContent=s??"";return d.innerHTML},pc=p=>p>=5?"#d9381e":p==4?"#e8590c":p==3?"#d4a600":"#1a8f4c";
+$("fc").innerHTML="<option value=''>All categories</option>"+CATS.map(c=>`<option>${c}</option>`).join("");
+let map,layer,heat,line,R=[],H=[],ch=[];
+async function api(p,o){const r=await fetch(p,o);if(r.status==401||r.status==403){location="/admin/login";throw 0}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.status);return j}
+const ago=t=>{const s=Date.now()/1000-t;return s<3600?Math.max(1,Math.round(s/60))+" min ago":s<86400?Math.round(s/3600)+" h ago":Math.round(s/86400)+" days ago"};
+async function load(){const me=await api("/api/me");$("who").innerHTML=esc(me.email)+"<br><a href='#' onclick=\"fetch('/api/logout',{method:'POST'}).then(()=>location='/admin/login');return false\">Sign out</a>";
+ [R,H]=await Promise.all([api("/api/admin/reports"),api("/api/hotspots")]);draw();stats()}
+function kpis(a){const o=R.filter(r=>r.status!="Resolved");$("kpi").innerHTML=[["Open issues",o.length,"w"],["Urgent (priority 4-5)",o.filter(r=>r.priority>=4).length,"r"],["In progress",R.filter(r=>r.status=="In Progress").length,""],["Resolved",R.length-o.length,"g"],["Avg fix time",a&&a.avg_fix_hours!=null?a.avg_fix_hours+" h":"n/a",""]].map(k=>`<div class="k ${k[2]}"><b>${k[1]}</b><span>${k[0]}</span></div>`).join("")}
+function draw(){kpis(window.A);
+ try{
+ if(!map){map=L.map("map").setView([20,78],4);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap"}).addTo(map);layer=L.layerGroup().addTo(map)}
+ layer.clearLayers();if(heat){map.removeLayer(heat);heat=null}
+ R.forEach(r=>L.circleMarker([r.lat,r.lng],{radius:7+r.priority*2,color:r.status=="Resolved"?"#1a8f4c":pc(r.priority),fillOpacity:.65}).bindPopup(`<b>${esc(r.category)}</b> (priority ${r.priority})<br>${esc(r.status)}`).addTo(layer));
+ if($("hs").checked)H.forEach(h=>L.circle([h.lat,h.lng],{radius:80,color:"#6a1b9a",fillOpacity:.15}).bindPopup(`Recurring zone: ${h.reports} reports`).addTo(layer));
+ if($("heat").checked)heat=L.heatLayer(R.map(r=>[r.lat,r.lng,r.priority/5*r.count]),{radius:30}).addTo(map);
+ if(R.length&&!map._fit){map.fitBounds(R.map(r=>[r.lat,r.lng]),{maxZoom:16,padding:[30,30]});map._fit=1}
+ }catch(e){$("rt").textContent="The map could not load. Check your internet connection."}
+ const f=$("fs").value,c=$("fc").value,s=$("q").value.toLowerCase();
+ $("list").innerHTML=R.filter(r=>(!f||r.status==f)&&(!c||r.category==c)&&(!s||(r.description+r.category).toLowerCase().includes(s))).map(r=>`<div class="q"><div class="ph">${r.photo?`<a href="${esc(r.photo)}" target="_blank"><img src="${esc(r.photo)}" alt="Report photo"></a>`:""}${r.after_photo?`<a href="${esc(r.after_photo)}" target="_blank"><img src="${esc(r.after_photo)}" alt="After photo"></a>`:""}</div>
+ <div><h3><span class="pri" style="background:${pc(r.priority)}">${r.priority}</span>${esc(r.category)}<span class="pill s-${esc(r.status)}">${esc(r.status)}</span></h3><p class="d">${esc(r.description)}</p>
+ <p>${esc(r.dept)}, reported ${ago(r.created)}${r.count>1?`, ${r.count} citizens reported it`:""}. <a href="https://www.google.com/maps?q=${r.lat},${r.lng}" target="_blank">Open in Google Maps</a></p>
+ ${r.status=="Resolved"?"":`<div class="act">${r.status=="Reported"?`<button class="btn b" onclick="setS('${r.id}','In Progress')">Start work</button>`:""}<label class="t">After photo <input id="a${r.id}" type="file" accept="image/*"></label><button class="btn g" onclick="setS('${r.id}','Resolved')">Mark resolved</button></div>`}</div></div>`).join("")||"<div class='empty'>No reports match these filters.</div>"}
+async function setS(id,st){const f=new FormData();f.append("status",st);const a=$("a"+id);if(st=="Resolved"&&a&&a.files[0])f.append("after",a.files[0]);
+ try{await api(`/api/reports/${id}/status`,{method:"POST",body:f});await load()}catch(e){alert("Could not update: "+e.message)}}
+async function plan(){const r=await api("/api/route");if(line)map.removeLayer(line);if(!r.stops.length){$("rt").textContent="No open issues to route.";return}
+ line=L.polyline(r.stops.map(s=>[s.lat,s.lng]),{color:"#1d2125",weight:4,dashArray:"8 8"}).addTo(map);map.fitBounds(line.getBounds(),{padding:[30,30]});
+ $("rt").innerHTML=`<b>${r.stops.length} stops, ${r.total_km} km.</b> Order: `+r.stops.map((s,i)=>`${i+1}. ${esc(s.category)} (priority ${s.priority})`).join(", ")}
+async function stats(){const a=await api("/api/analytics");window.A=a;kpis(a);ch.forEach(c=>c.destroy());
+ try{ch=[new Chart($("c1"),{type:"bar",data:{labels:Object.keys(a.by_cat),datasets:[{label:"Reports by category",data:Object.values(a.by_cat),backgroundColor:"#f5c400"}]},options:{plugins:{legend:{display:true}}}}),new Chart($("c2"),{type:"line",data:{labels:Object.keys(a.by_week),datasets:[{label:"Reports per week",data:Object.values(a.by_week),borderColor:"#1d2125",tension:.3}]}})]}catch(e){}}
+load();
+</script></body></html>

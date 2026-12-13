@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>CivicWatch staff sign in</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#1d2125;color:#1d2125;font:16px/1.5 "Archivo","Segoe UI",system-ui,sans-serif;display:grid;place-items:center;padding:16px}
+.c{background:#fff;border-radius:12px;padding:26px;width:100%;max-width:400px;border-top:6px solid #f5c400}h2{margin:0 0 4px;font-size:24px}p{margin:0 0 14px;color:#626c72}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}input{width:100%;padding:12px;border:1px solid #deded6;border-radius:8px;font:inherit}
+button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:8px;font:inherit;font-weight:700;cursor:pointer;background:#f5c400;color:#1d2125}button.o{background:#fff;border:1px solid #deded6}
+hr{border:0;border-top:1px dashed #deded6;margin:22px 0 4px}small{color:#626c72}#m{color:#d9381e;font-size:14px;margin-top:10px}</style></head><body><div class="c">
+<h2>CivicWatch staff</h2><p>Sign in to manage reports from citizens.</p><label for="e">Email</label><input id="e" type="email"><label for="p">Password</label><input id="p" type="password"><button onclick="go('/api/login')">Sign in</button>
+<hr><small>New staff member? Enter the staff code your administrator gave you, then create your account.</small><label for="c">Staff code</label><input id="c"><button class="o" onclick="go('/api/staff/register')">Create staff account</button><div id="m"></div></div>
+<script>async function go(u){const f=new FormData();f.append("email",e.value);f.append("password",p.value);f.append("staff_code",c.value);
+const r=await fetch(u,{method:"POST",body:f}),j=await r.json().catch(()=>({}));if(!r.ok){m.textContent=j.detail||"Something went wrong";return}
+if(j.role!="staff"){await fetch("/api/logout",{method:"POST"});m.textContent="This account is not a staff account.";return}location="/admin"}</script></body></html>
